@@ -34,6 +34,15 @@ const INGREDIENT_DICTIONARY = {
   ]
 };
 
+const CUISINE_PRESETS = {
+  "Indian": ["Onion", "Tomato", "Chilli Powder", "Ginger", "Garlic", "Turmeric Powder", "Mustard Seeds", "Curry Leaves", "Coriander Leaves", "Cooking Oil"],
+  "British": ["Onion", "Garlic", "Tomato", "Potatoes", "Carrots", "Celery", "Bay Leaves", "Black Pepper", "Salt", "Olive Oil"],
+  "American": ["Onion", "Garlic", "Bell Pepper", "Tomato", "Ground Beef", "Cheddar Cheese", "Black Pepper", "Salt", "Butter", "Chicken"],
+  "Mediterranean": ["Onion", "Garlic", "Tomato", "Olive Oil", "Lemon", "Basil", "Oregano", "Salt", "Black Pepper", "Feta Cheese"],
+  "Chinese": ["Garlic", "Ginger", "Soy Sauce", "Soy Sauce", "Spring Onions", "Sesame Oil", "Rice", "Black Pepper", "Cooking Oil", "Bell Pepper"],
+  "Surprise Me": ["Onion", "Garlic", "Tomato", "Salt", "Black Pepper", "Olive Oil", "Lemon", "Ginger", "Carrots", "Potatoes"]
+};
+
 const priorityColors = { HIGH: "#ff4d6d", MED: "#ffd166", LOW: "#06d6a0" };
 const priorityGlow = { HIGH: "rgba(255,77,109,0.4)", MED: "rgba(255,209,102,0.4)", LOW: "rgba(6,214,160,0.4)" };
 
@@ -95,6 +104,7 @@ export default function MealPrepWizard({ apiKey }) {
   const [recipeDetails, setRecipeDetails] = useState(null);
   const [loadingRecipes, setLoadingRecipes] = useState(false);
   const [loadingDetails, setLoadingDetails] = useState(false);
+  const [usedCuisineIngredients, setUsedCuisineIngredients] = useState([]);
   const suggestionsRef = useRef(null);
 
   const cuisineFullName = cuisine === "Surprise Me" ? "Surprise Me" : 
@@ -210,6 +220,14 @@ Return ONLY the JSON, no markdown or preamble.`;
     setShowSuggestions(false);
   }
 
+  function addPresetIngredient(ing) {
+    addIngredient(ing);
+    // Mark this ingredient as used in the preset
+    if (!usedCuisineIngredients.includes(ing)) {
+      setUsedCuisineIngredients([...usedCuisineIngredients, ing]);
+    }
+  }
+
   function removeIngredient(ing) {
     setIngredients(ingredients.filter(i => i !== ing));
   }
@@ -242,6 +260,7 @@ Return ONLY the JSON, no markdown or preamble.`;
     setRecipes([]);
     setSelectedRecipe(null);
     setRecipeDetails(null);
+    setUsedCuisineIngredients([]);
   }
 
   // Step 1: Meal Type
@@ -377,6 +396,7 @@ Return ONLY the JSON, no markdown or preamble.`;
                 onClick={() => {
                   setCuisine(c);
                   setIndianSubStyle("");
+                  setUsedCuisineIngredients([]);
                 }}
               />
             ))}
@@ -432,8 +452,11 @@ Return ONLY the JSON, no markdown or preamble.`;
     );
   }
 
-  // Step 4: Ingredients with Autocomplete
+  // Step 4: Ingredients with Presets and Autocomplete
   if (step === 4) {
+    const presetList = CUISINE_PRESETS[cuisine] || CUISINE_PRESETS["Surprise Me"] || [];
+    const availablePresets = presetList.filter(ing => !usedCuisineIngredients.includes(ing)).slice(0, 5);
+
     return (
       <div style={{ animation: "fadeSlideUp 0.3s ease" }}>
         <StepIndicator currentStep={4} totalSteps={7} />
@@ -453,6 +476,44 @@ Return ONLY the JSON, no markdown or preamble.`;
           }}>
             What ingredients do you have?
           </h2>
+
+          {/* Preset Ingredient Pills */}
+          {availablePresets.length > 0 && (
+            <div style={{ marginBottom: 24 }}>
+              <div style={{
+                fontFamily: "'Share Tech Mono', monospace", fontSize: "11px",
+                color: "rgba(0,245,255,0.5)", marginBottom: 12, letterSpacing: "0.05em"
+              }}>
+                ◈ QUICK ADD — {cuisine} ESSENTIALS:
+              </div>
+              <div style={{ display: "flex", gap: 8, flexWrap: "wrap", marginBottom: 16 }}>
+                {availablePresets.map(ing => (
+                  <button
+                    key={ing}
+                    onClick={() => addPresetIngredient(ing)}
+                    style={{
+                      background: "rgba(0,245,255,0.08)", border: "1px solid rgba(0,245,255,0.3)",
+                      borderRadius: "20px", padding: "8px 16px",
+                      fontFamily: "'Share Tech Mono', monospace", fontSize: "12px",
+                      color: "#00f5ff", cursor: "pointer",
+                      transition: "all 0.2s",
+                      boxShadow: "0 0 10px rgba(0,245,255,0.1)"
+                    }}
+                    onMouseEnter={e => {
+                      e.target.style.background = "rgba(0,245,255,0.15)";
+                      e.target.style.boxShadow = "0 0 20px rgba(0,245,255,0.25)";
+                    }}
+                    onMouseLeave={e => {
+                      e.target.style.background = "rgba(0,245,255,0.08)";
+                      e.target.style.boxShadow = "0 0 10px rgba(0,245,255,0.1)";
+                    }}
+                  >
+                    + {ing}
+                  </button>
+                ))}
+              </div>
+            </div>
+          )}
 
           {ingredients.length > 0 && (
             <div style={{ marginBottom: 16 }}>
@@ -489,7 +550,7 @@ Return ONLY the JSON, no markdown or preamble.`;
               value={currentIngredient}
               onChange={e => setCurrentIngredient(e.target.value)}
               onFocus={() => currentIngredient && setShowSuggestions(true)}
-              placeholder="Type ingredient name (min 3 chars)..."
+              placeholder="Type to search more ingredients (min 3 chars)..."
               style={{
                 width: "100%", background: "rgba(0,245,255,0.04)",
                 border: "1px solid rgba(0,245,255,0.2)", borderRadius: "6px",
