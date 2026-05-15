@@ -1,5 +1,6 @@
 import { useState, useEffect, useRef } from "react";
 import MealPrepWizard from "./MealPrepWizard";
+import ForgeSimulator from "./ForgeSimulator";
 
 const SYSTEM_PROMPT = `You are NEXUS, an elite AI task planning agent. When given a goal, you break it down into a precise, actionable mission plan.
 
@@ -286,7 +287,8 @@ export default function App() {
           <div style={{ display: "flex", gap: 16, marginBottom: 28 }}>
             {[
               { id: "mission", label: "🎯 MISSION PLANNER" },
-              { id: "meal", label: "🍳 MEAL PREP" }
+              { id: "meal", label: "🍳 MEAL PREP" },
+              { id: "forge", label: "⚡ FORGE" }
             ].map(tab => (
               <button key={tab.id} onClick={() => setActiveTab(tab.id)} style={{
                 background: activeTab === tab.id ? "rgba(0,245,255,0.1)" : "transparent",
@@ -504,6 +506,11 @@ export default function App() {
           {/* Meal Prep Tab */}
           {activeTab === "meal" && (
             <MealPrepWizard apiKey={apiKey} />
+          )}
+
+          {/* Forge Tab */}
+          {activeTab === "forge" && (
+            <ForgeSimulator apiKey={apiKey} />
           )}
         </div>
       </div>
